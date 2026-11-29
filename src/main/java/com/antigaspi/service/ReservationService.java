@@ -16,6 +16,18 @@ public interface ReservationService {
     /** Annule une réservation RESERVEE du client, rend les paniers au stock. */
     void annuler(Long clientId, Long reservationId);
 
+    /**
+     * Expiration (B3.5), appelée toutes les 15 minutes par ExpirationJob.
+     * Dans une seule transaction :
+     * 1. toute réservation RESERVEE dont la fenêtre de retrait est dépassée passe à EXPIREE
+     *    et rend son stock au panier ;
+     * 2. tout panier DISPONIBLE ou EPUISE dont la date de fin est dépassée passe à EXPIRE.
+     * Une réservation déjà traitée n'est jamais retraitée (elle n'est plus RESERVEE).
+     *
+     * @return le nombre de réservations passées à EXPIREE
+     */
+    int expirerReservations();
+
     List<Reservation> listerParClient(Long clientId);
 
     List<Reservation> listerParCommerce(Long commerceId);

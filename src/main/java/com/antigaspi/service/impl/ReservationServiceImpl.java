@@ -21,8 +21,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * VERSION PROVISOIRE écrite par A pour débloquer les servlets (A4.4, A4.5).
- * La personne B la reprend ou l'améliore (tâches B3.2 et B3.3) en gardant les signatures.
+ * Réservation, annulation et expiration des paniers (B3.2, B3.3, B3.5).
+ * Version initiale écrite par A pour débloquer les servlets, reprise par B.
  */
 public class ReservationServiceImpl implements ReservationService {
 
@@ -110,6 +110,37 @@ public class ReservationServiceImpl implements ReservationService {
                 panier.setStatut(StatutPanier.DISPONIBLE);
             }
             reservation.setStatut(StatutReservation.ANNULEE);
+        });
+    }
+
+    @Override
+    public int expirerReservations() {
+        return JpaUtil.inTransaction(() -> {
+            int nbReservations = 0;
+
+            // 1. Réservations dont la fenêtre de retrait est dépassée : EXPIREE + stock rendu
+            for (Reservation candidate : reservationDao.findExpirees()) {
+                // Même logique qu'annuler() : on verrouille le panier avant de lui rendre son stock
+                Panier panier = panierDao.findByIdForUpdate(candidate.getPanier().getId())
+                        .orElseThrow(() -> new BusinessException("Panier introuvable"));
+                panier.setQuantiteRestante(Math.min(panier.getQuantiteTotale(),
+                        panier.getQuantiteRestante() + candidate.getQuantite()));
+                candidate.setStatut(StatutReservation.EXPIREE);
+                nbReservations++;
+            }
+
+            // 2. Paniers dont la date de fin est dépassée : EXPIRE
+            LocalDateTime maintenant = LocalDateTime.now();
+            for (Panier candidat : panierDao.findAll()) {
+                boolean actif = candidat.getStatut() == StatutPanier.DISPONIBLE
+                        || candidat.getStatut() == StatutPanier.EPUISE;
+                if (actif && candidat.getDateFinRetrait().isBefore(maintenant)) {
+                    Panier panier = panierDao.findByIdForUpdate(candidat.getId())
+                            .orElseThrow(() -> new BusinessException("Panier introuvable"));
+                    panier.setStatut(StatutPanier.EXPIRE);
+                }
+            }
+            return nbReservations;
         });
     }
 
