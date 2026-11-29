@@ -1,0 +1,45 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+actor "Visiteur" as V
+actor "Client" as C
+actor "Commerçant" as M
+actor "Administrateur" as A
+actor "Planificateur\n(ExpirationJob)" as T
+
+rectangle "Anti-gaspillage alimentaire" {
+  usecase "UC1 S'inscrire" as UC1
+  usecase "UC2 S'authentifier" as UC2
+  usecase "UC3 Consulter et filtrer les paniers" as UC3
+  usecase "UC4 Voir le détail d'un panier" as UC4
+  usecase "UC5 Réserver un panier" as UC5
+  usecase "UC6 Annuler une réservation" as UC6
+  usecase "UC7 Consulter mes réservations" as UC7
+  usecase "UC8 Publier / modifier / supprimer un panier" as UC8
+  usecase "UC9 Valider un retrait" as UC9
+  usecase "UC10 Tableau de bord commerçant" as UC10
+  usecase "UC11 Gérer les utilisateurs" as UC11
+  usecase "UC12 Tableau de bord administrateur" as UC12
+  usecase "UC13 Expirer réservations et paniers" as UC13
+}
+V --> UC1
+V --> UC2
+V --> UC3
+V --> UC4
+C --> UC2
+C --> UC3
+C --> UC4
+C --> UC5
+C --> UC6
+C --> UC7
+M --> UC2
+M --> UC8
+M --> UC9
+M --> UC10
+A --> UC2
+A --> UC11
+A --> UC12
+T --> UC13
+UC5 ..> UC2 : <<include>>
+UC6 ..> UC7 : <<extend>>
+@enduml

@@ -2,8 +2,8 @@
 
 > Document partagé entre **A** (données, DAO, servlets) et **B** (services, sécurité, JSP).
 > Toute modification passe par une Pull Request relue par l'autre personne.
-> **Version 1.1** — mise à jour après l'implémentation des étapes 3 et 4 (voir §12).
-> Validé par A : ☑ oui  /  validé par B : ☐ oui
+> **Version 1.2** — ajout de l'expiration, de la gestion des commerces et de l'interface (voir §12).
+> Validé par A : ☑ oui  /  validé par B : ☑ oui
 
 ---
 
@@ -39,11 +39,11 @@ public enum StatutReservation { RESERVEE, RETIREE, ANNULEE, EXPIREE }
 |---|---|---|---|
 | Panier | DISPONIBLE | EPUISE | `quantiteRestante` atteint 0 (réservation) |
 | Panier | EPUISE | DISPONIBLE | annulation d'une réservation, ou augmentation du stock par le commerçant |
-| Panier | DISPONIBLE | EXPIRE | `dateFinRetrait` dépassée (**à faire : `ExpirationJob`, B3.5**) |
+| Panier | DISPONIBLE ou EPUISE | EXPIRE | `dateFinRetrait` dépassée (`ExpirationJob`, toutes les 15 min) |
 | Panier | EXPIRE | DISPONIBLE | le commerçant modifie le panier avec une nouvelle date de fin future |
 | Reservation | RESERVEE | RETIREE | `RetraitService.validerRetrait()` |
 | Reservation | RESERVEE | ANNULEE | `ReservationService.annuler()` |
-| Reservation | RESERVEE | EXPIREE | `ExpirationJob` (**à faire, B3.5**) |
+| Reservation | RESERVEE | EXPIREE | `ExpirationJob` : fenêtre de retrait dépassée, le stock est rendu au panier |
 
 Les autres transitions sont interdites (ex. RETIREE → ANNULEE).
 
@@ -221,9 +221,9 @@ public interface CommerceService {
     List<Commerce> listerTous();
     Commerce trouverParId(Long id);                       // BusinessException("Commerce introuvable")
     Commerce trouverParProprietaire(Long utilisateurId);  // BusinessException si aucun commerce
-    Commerce creer(Commerce c);       // à implémenter
-    Commerce modifier(Commerce c);    // à implémenter
-    void supprimer(Long id);          // à implémenter
+    Commerce creer(Commerce c);       // v1.2 : le propriétaire (c.getProprietaire().getId()) doit être un COMMERCANT sans commerce
+    Commerce modifier(Commerce c);    // v1.2 : nom, adresse, ville, catégorie, téléphone ; le propriétaire ne change jamais
+    void supprimer(Long id);          // v1.2 : refusé si le commerce a des paniers
 }
 
 public interface PanierService {
@@ -240,6 +240,7 @@ public interface PanierService {
 public interface ReservationService {
     Reservation reserver(Long clientId, Long panierId, int quantite);
     void annuler(Long clientId, Long reservationId);
+    int expirerReservations();   // AJOUT v1.2 : une transaction ; retourne le nombre de réservations passées à EXPIREE
     List<Reservation> listerParClient(Long clientId);
     List<Reservation> listerParCommerce(Long commerceId);
 }
@@ -254,6 +255,8 @@ public interface StatsService {
     StatsAdmin statsAdmin();
 }
 ```
+
+`ExpirationJob` (package `service`, `@WebListener`) : un `ScheduledExecutorService` démarré avec l'application appelle `ReservationService.expirerReservations()` toutes les 15 minutes (premier passage après 1 minute). Une exception est journalisée sans arrêter la planification. Tomcat ne gère pas les EJB : pas de `@Schedule`.
 
 `CodeGenerator` (package `service`) : `String generer()`, 6 caractères parmi `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`, unicité vérifiée via `ReservationDao.existsByCodeRetrait`.
 
@@ -325,6 +328,28 @@ Les messages `BusinessException` ci-dessous sont **exacts** (affichés tels quel
 
 Règles de `creer` : le commerce est celui du commerçant, `quantiteRestante` = `quantiteTotale`, statut DISPONIBLE (tout id, stock ou statut envoyé par le formulaire est ignoré).
 Règles de `modifier` : `quantiteRestante` = nouveau total − paniers déjà pris ; statut recalculé (EPUISE si 0, sinon DISPONIBLE : un panier expiré est remis en vente).
+
+### Expiration
+
+| Opération | Règle |
+|---|---|
+| `expirerReservations` | Toute réservation `RESERVEE` dont `panier.dateFinRetrait` est dépassée passe à `EXPIREE` et rend sa quantité au panier (panier verrouillé, `quantiteRestante` plafonnée à `quantiteTotale`) |
+| `expirerReservations` | Tout panier `DISPONIBLE` ou `EPUISE` dont `dateFinRetrait` est dépassée passe à `EXPIRE` |
+| `expirerReservations` | Une seule transaction ; une réservation déjà traitée n'est pas retraitée ; aucun message d'erreur affiché à l'utilisateur |
+
+### Commerces (v1.2)
+
+| Opération | Condition d'échec | Message |
+|---|---|---|
+| `creer` | Propriétaire absent (ou sans id) | `Le propriétaire du commerce est obligatoire` |
+| `creer` | Propriétaire inconnu | `Utilisateur introuvable` |
+| `creer` | Propriétaire pas COMMERCANT | `Le propriétaire doit avoir le rôle commerçant` |
+| `creer` | Le commerçant a déjà un commerce | `Ce commerçant possède déjà un commerce` |
+| `creer` / `modifier` | Champ invalide | message de l'entité (ex. `Le nom du commerce est obligatoire`, `La ville est obligatoire`) |
+| `modifier` / `supprimer` | Commerce inconnu ou id absent | `Commerce introuvable` |
+| `supprimer` | Le commerce a des paniers | `Ce commerce a des paniers : il ne peut pas être supprimé` |
+
+Règles : les champs texte sont nettoyés (`trim`) ; un téléphone vide devient `null` ; un `id` envoyé à `creer` est ignoré.
 
 ### Utilisateurs (admin)
 
@@ -448,14 +473,14 @@ Pour débloquer les servlets, **A a écrit des versions provisoires** de classes
 
 | Tâche de B | Déjà présent (provisoire, écrit par A) | Reste à faire |
 |---|---|---|
-| B3.1 Services | `AuthServiceImpl`, `PanierServiceImpl`, `ReservationServiceImpl`, `RetraitServiceImpl`, `UtilisateurServiceImpl`, `StatsServiceImpl`, `CommerceServiceImpl` (lectures seulement) | `CommerceService.creer/modifier/supprimer` |
+| B3.1 Services | `AuthServiceImpl`, `PanierServiceImpl`, `ReservationServiceImpl`, `RetraitServiceImpl`, `UtilisateurServiceImpl`, `StatsServiceImpl`, `CommerceServiceImpl` | ✅ `CommerceService.creer/modifier/supprimer` faits (v1.2) |
 | B3.2 / B3.3 / B3.4 | `reserver`, `annuler`, `validerRetrait` + tests | relecture, cas limites |
-| B3.5 Expiration | — | `ExpirationJob` (sur Tomcat : `ScheduledExecutorService` lancé par un `ServletContextListener`, pas `@Schedule`) |
+| B3.5 Expiration | ✅ `ExpirationJob` + `ReservationService.expirerReservations()` + `ExpirationServiceTest` (v1.2) | — |
 | B3.6 / B3.8 / B3.9 / B3.10 | `CodeGenerator`, exceptions, `PasswordUtil`, `AuthFilter` | relecture |
 | B3.7 Validation | annotations sur les entités | — |
-| B3.11 Tests services | tests de tous les services (écrits par A) | tests Mockito complémentaires |
-| B4.1 à B4.10 | JSP provisoires sans style | **mise en forme** |
-| B4.11 / B4.12 | — | CSS (`app.css`), contrôle d'accès dans les JSP |
+| B3.11 Tests services | tests de tous les services (écrits par A) + `ExpirationServiceTest`, `CommerceServiceTest` (B) | tests Mockito complémentaires |
+| B4.1 à B4.10 | ✅ JSP mises en forme (v1.2) : `layout/header.jsp`, `footer.jsp`, `nav.jsp`, `messages.jsp` inclus partout | — |
+| B4.11 / B4.12 | ✅ `css/app.css` ; menu et boutons selon le rôle (v1.2) | — |
 
 ---
 
@@ -464,15 +489,16 @@ Pour débloquer les servlets, **A a écrit des versions provisoires** de classes
 | Version | Changement |
 |---|---|
 | 1.0 | Contrat initial (étape 2) |
+| 1.2 | `ReservationService.expirerReservations()` et `ExpirationJob` (§5, §6) ; `CommerceService.creer/modifier/supprimer` avec messages (§6) ; transitions d'expiration (§2) ; JSP mises en forme avec `layout/header.jsp` + `footer.jsp` (paramètres `pageTitre`, `pageClasse`) ; **contrat validé par B** |
 | 1.1 | Packages `dao.impl`, `service.impl`, `service.dto` ; `JpaUtil` et gestion des transactions ; `@Future` retiré de l'entité `Panier` (règle déplacée dans le service) ; DTO de statistiques en **classes à getters** (EL 5.0 ne lit pas les records) ; ajout de `UtilisateurService.creerCommercant` ; `CommerceService.trouverParProprietaire` lève `BusinessException` ; code de retrait sans `I`, `O`, `0`, `1` ; messages d'erreur complétés (§6) ; routes et attributs des JSP complétés (§9) ; gestion centralisée des erreurs (§8) ; `AccesUtil.accueil` par rôle |
 
 ---
 
 ## 13. Checklist de validation (B)
 
-- [ ] Les noms d'attributs correspondent aux maquettes
-- [ ] Les attributs de requête listés au §9 suffisent aux JSP
-- [ ] Les messages d'erreur du §6 sont corrects
-- [ ] Les signatures de services du §5 conviennent
-- [ ] B a lu le §11 et sait quelles classes sont provisoires
+- [x] Les noms d'attributs correspondent aux maquettes (`docs/maquettes/`)
+- [x] Les attributs de requête listés au §9 suffisent aux JSP
+- [x] Les messages d'erreur du §6 sont corrects
+- [x] Les signatures de services du §5 conviennent
+- [x] B a lu le §11 et sait quelles classes sont provisoires
 - [ ] Commit : `[E2] contrat validé`
