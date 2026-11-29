@@ -1,58 +1,43 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
-<%-- Page provisoire (A4.8), à remplacer par la version de B (B4.8) --%>
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Valider un retrait - Anti-gaspillage</title>
-</head>
-<body style="font-family:sans-serif;max-width:900px;margin:20px auto;padding:0 16px;">
-<jsp:include page="/WEB-INF/views/layout/nav.jsp"/>
-<h1>Valider un retrait</h1>
-<jsp:include page="/WEB-INF/views/layout/messages.jsp"/>
+<jsp:include page="/WEB-INF/views/layout/header.jsp">
+    <jsp:param name="pageTitre" value="Valider un retrait"/>
+    <jsp:param name="pageClasse" value="large"/>
+</jsp:include>
 
-<form method="post" action="${pageContext.request.contextPath}/commercant/retrait"
-      style="display:flex;gap:12px;align-items:end;margin:20px 0;">
-    <label>Code de retrait du client<br>
-        <input type="text" name="codeRetrait" maxlength="6" required autofocus autocomplete="off"
-               pattern="[A-Za-z0-9]{6}" title="6 caractères (lettres et chiffres)"
-               style="font-family:monospace;font-size:1.6em;letter-spacing:4px;text-transform:uppercase;width:9em;padding:6px;">
-    </label>
-    <button type="submit" style="padding:10px 20px;background:#2e7d32;color:#fff;border:0;border-radius:4px;cursor:pointer;">
-        Valider le retrait</button>
+<h1>Valider un retrait</h1>
+
+<form method="post" action="${pageContext.request.contextPath}/commercant/retrait" class="carte" style="text-align:center;">
+    <label for="codeRetrait" class="etiquette">Code de retrait présenté par le client</label>
+    <input type="text" id="codeRetrait" name="codeRetrait" class="code-saisie" maxlength="6" required autofocus
+           autocomplete="off" pattern="[A-Za-z0-9]{6}" title="6 caractères (lettres et chiffres)">
+    <div class="actions" style="justify-content:center;">
+        <button type="submit" class="btn">Valider le retrait</button>
+    </div>
 </form>
 
 <h2>Retraits d'aujourd'hui</h2>
 <c:if test="${empty retraitsDuJour}">
-    <p style="color:#555;">Aucun retrait validé aujourd'hui.</p>
+    <p class="doux">Aucun retrait validé aujourd'hui.</p>
 </c:if>
 <c:if test="${not empty retraitsDuJour}">
-    <table style="border-collapse:collapse;width:100%;">
-        <thead>
-        <tr style="background:#f1f1f1;text-align:left;">
-            <th style="padding:8px;">Heure</th>
-            <th style="padding:8px;">Code</th>
-            <th style="padding:8px;">Panier</th>
-            <th style="padding:8px;">Qté</th>
-            <th style="padding:8px;">Client</th>
-        </tr>
-        </thead>
+    <div class="tableau-conteneur">
+    <table>
+        <thead><tr><th>Heure</th><th>Code</th><th>Panier</th><th>Qté</th><th>Client</th></tr></thead>
         <tbody>
         <c:forEach items="${retraitsDuJour}" var="t">
-            <tr style="border-bottom:1px solid #ddd;">
-                <td style="padding:8px;"><c:out value="${fn:substring(fn:replace(t.dateRetrait, 'T', ' '), 11, 16)}"/></td>
-                <td style="padding:8px;font-family:monospace;"><c:out value="${t.reservation.codeRetrait}"/></td>
-                <td style="padding:8px;"><c:out value="${t.reservation.panier.titre}"/></td>
-                <td style="padding:8px;"><c:out value="${t.reservation.quantite}"/></td>
-                <td style="padding:8px;">
-                    <c:out value="${t.reservation.utilisateur.prenom}"/> <c:out value="${t.reservation.utilisateur.nom}"/></td>
+            <tr>
+                <td><c:out value="${fn:substring(fn:replace(t.dateRetrait, 'T', ' '), 11, 16)}"/></td>
+                <td class="mono"><c:out value="${t.reservation.codeRetrait}"/></td>
+                <td><c:out value="${t.reservation.panier.titre}"/></td>
+                <td><c:out value="${t.reservation.quantite}"/></td>
+                <td><c:out value="${t.reservation.utilisateur.prenom}"/> <c:out value="${t.reservation.utilisateur.nom}"/></td>
             </tr>
         </c:forEach>
         </tbody>
     </table>
+    </div>
 </c:if>
-</body>
-</html>
+
+<jsp:include page="/WEB-INF/views/layout/footer.jsp"/>
