@@ -31,6 +31,16 @@
             <option value="prix" <c:if test="${tri == 'prix'}">selected</c:if>>Prix croissant</option>
         </select>
     </div>
+    <label for="q">Recherche</label>
+        <input type="search" id="q" name="q" value="<c:out value='${q}'/>" placeholder="Croissants, boulangerie…">
+
+        <label for="ville">Ville</label>
+        <select id="ville" name="ville">
+            <option value="">Toutes</option>
+            <c:forEach items="${villes}" var="v">
+                <option value="<c:out value='${v}'/>" <c:if test="${v == ville}">selected</c:if>><c:out value="${v}"/></option>
+            </c:forEach>
+        </select>
     <button type="submit" class="btn">Filtrer</button>
     <a class="btn btn-lien" href="${pageContext.request.contextPath}/paniers">Réinitialiser</a>
 </form>

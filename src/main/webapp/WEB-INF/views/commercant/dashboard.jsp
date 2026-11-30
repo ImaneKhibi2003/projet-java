@@ -59,7 +59,9 @@
     </div>
     </c:if>
 
+
     <h2>Réservations reçues</h2>
+    <jsp:include page="/WEB-INF/views/commercant/_filtre-reservations.jsp"/>
     <c:if test="${empty reservations}"><p class="doux">Aucune réservation pour le moment.</p></c:if>
     <c:if test="${not empty reservations}">
     <div class="tableau-conteneur">

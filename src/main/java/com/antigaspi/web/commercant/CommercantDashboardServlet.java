@@ -2,6 +2,7 @@ package com.antigaspi.web.commercant;
 
 import com.antigaspi.exception.BusinessException;
 import com.antigaspi.model.Commerce;
+import com.antigaspi.model.Reservation;
 import com.antigaspi.model.Utilisateur;
 import com.antigaspi.service.CommerceService;
 import com.antigaspi.service.PanierService;
@@ -20,10 +21,14 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-/** Tableau de bord du commerçant : statistiques, ses paniers et les réservations reçues. */
+/**
+ * Tableau de bord du commerçant : statistiques, ses paniers et les réservations reçues.
+ * Les réservations peuvent être filtrées (paramètres statut, du, au, q).
+ */
 @WebServlet("/commercant/dashboard")
 public class CommercantDashboardServlet extends HttpServlet {
 
@@ -44,10 +49,18 @@ public class CommercantDashboardServlet extends HttpServlet {
         }
         try {
             Commerce commerce = commerceService.trouverParProprietaire(commercant.getId());
+            FiltreReservationsRequete filtre = FiltreReservationsRequete.lire(req);
+            List<Reservation> toutes = reservationService.listerParCommerce(commerce.getId());
+
             req.setAttribute("commerce", commerce);
             req.setAttribute("stats", statsService.statsCommercant(commercant.getId()));
             req.setAttribute("paniers", panierService.listerParCommerce(commerce.getId()));
-            req.setAttribute("reservations", reservationService.listerParCommerce(commerce.getId()));
+            req.setAttribute("reservations", filtre.getFiltre().appliquer(toutes)); // liste déjà filtrée
+            req.setAttribute("nbReservationsTotal", toutes.size());
+            req.setAttribute("filtre", filtre);                                      // valeurs à réafficher
+            if (!filtre.getErreurs().isEmpty()) {
+                req.setAttribute(FlashUtil.ERREUR, String.join(". ", filtre.getErreurs()));
+            }
         } catch (BusinessException e) {
             // compte commerçant sans commerce : la page affiche seulement ce message
             req.setAttribute(FlashUtil.ERREUR, e.getMessage());

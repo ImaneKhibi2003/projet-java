@@ -23,7 +23,7 @@
 <div class="actions">
     <a class="btn" href="${pageContext.request.contextPath}/admin/utilisateurs?action=nouveau">+ Nouvel utilisateur</a>
 </div>
-
+<jsp:include page="/WEB-INF/views/admin/_filtre-utilisateurs.jsp"/>
 <div class="tableau-conteneur">
 <table>
     <thead><tr><th>Nom</th><th>Email</th><th>Rôle</th><th>Inscrit le</th><th>Actions</th></tr></thead>
