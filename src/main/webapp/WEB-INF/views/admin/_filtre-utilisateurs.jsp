@@ -1,6 +1,6 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
-<%-- Fragment : recherche des utilisateurs (A5.1).
+<%-- Fragment : recherche des utilisateurs et export CSV (A5.1, A5.2).
      À inclure dans admin/dashboard.jsp, juste au-dessus du tableau des utilisateurs :
      <jsp:include page="/WEB-INF/views/admin/_filtre-utilisateurs.jsp"/>
      Attributs : filtre (valeurs saisies), nbUtilisateursTotal, utilisateurs (liste déjà filtrée).
@@ -25,6 +25,14 @@
         <a href="${pageContext.request.contextPath}/admin/dashboard">Réinitialiser</a>
     </div>
 </form>
+
+<%-- Export CSV : mêmes critères que ceux affichés à l'écran --%>
+<c:url var="urlExportUtilisateurs" value="/admin/export/utilisateurs">
+    <c:param name="q" value="${filtre.q}"/>
+    <c:param name="role" value="${filtre.role}"/>
+</c:url>
+<p><a href="${urlExportUtilisateurs}" class="bouton-export" download>Exporter en CSV</a></p>
+
 <c:if test="${filtre.actif}">
     <p class="resultat-filtre"><c:out value="${utilisateurs.size()}"/> utilisateur(s) sur
         <c:out value="${nbUtilisateursTotal}"/></p>

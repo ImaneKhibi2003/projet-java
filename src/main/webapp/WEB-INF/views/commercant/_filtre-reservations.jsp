@@ -1,6 +1,6 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
-<%-- Fragment : formulaire de filtre des réservations du commerçant (A5.1).
+<%-- Fragment : filtre des réservations du commerçant et export CSV (A5.1, A5.2).
      À inclure dans dashboard.jsp, juste au-dessus du tableau des réservations :
      <jsp:include page="/WEB-INF/views/commercant/_filtre-reservations.jsp"/>
      Attributs : filtre (valeurs saisies), nbReservationsTotal, reservations (liste déjà filtrée).
@@ -34,6 +34,16 @@
         <a href="${pageContext.request.contextPath}/commercant/dashboard">Réinitialiser</a>
     </div>
 </form>
+
+<%-- Export CSV : mêmes critères que ceux affichés à l'écran --%>
+<c:url var="urlExportReservations" value="/commercant/export/reservations">
+    <c:param name="q" value="${filtre.q}"/>
+    <c:param name="statut" value="${filtre.statut}"/>
+    <c:param name="du" value="${filtre.du}"/>
+    <c:param name="au" value="${filtre.au}"/>
+</c:url>
+<p><a href="${urlExportReservations}" class="bouton-export" download>Exporter en CSV</a></p>
+
 <c:if test="${filtre.actif}">
     <p class="resultat-filtre"><c:out value="${reservations.size()}"/> réservation(s) sur
         <c:out value="${nbReservationsTotal}"/></p>
