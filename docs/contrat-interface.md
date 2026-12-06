@@ -502,3 +502,144 @@ Pour débloquer les servlets, **A a écrit des versions provisoires** de classes
 - [x] Les signatures de services du §5 conviennent
 - [x] B a lu le §11 et sait quelles classes sont provisoires
 - [ ] Commit : `[E2] contrat validé`
+
+
+
+---
+
+## 14. Étape 5 : statistiques, recherche, exports, avis (version 1.3)
+
+> Section ajoutée à la fin du contrat. Elle décrit ce que l'étape 5 ajoute ; les sections 1 à 13 restent valables.
+> Les parties **A** (statistiques, recherche et filtres, exports) sont implémentées. La partie **B5.1 (avis)** est décrite telle qu'elle est prévue (voir §14.7) : Houda met cette section à jour si l'interface réelle diffère.
+
+### 14.1 Nouveaux packages et classes utilitaires
+
+| Élément | Rôle |
+|---|---|
+| `service.recherche` | `TexteUtil` (recherche insensible à la casse et aux accents), `FiltreReservations`, `FiltreUtilisateurs` |
+| `service.export` | `ExportCsvService` (fichiers CSV), `RecuPdfService` (reçu PDF), `PdfSimple` (générateur PDF sans bibliothèque externe) |
+| `service` | `ImpactCalculator` (impact écologique) |
+| `service.dto` | `StatsDetail`, `ImpactStats`, `LigneTopPanier` (classes à getters, comme `StatsAdmin`) |
+| `web` | `CsvReponse`, `PdfReponse` (envoi des fichiers téléchargés) |
+| `web.commercant` / `web.admin` | `FiltreReservationsRequete`, `FiltreUtilisateursRequete` (lecture des paramètres de filtre, partagée entre l'écran et l'export) |
+
+### 14.2 Recherche et filtres
+
+La recherche ignore la **casse** et les **accents** (« patisserie » trouve « Pâtisseries »). Avec plusieurs mots, **tous** doivent apparaître, dans n'importe quel ordre. Les caractères spéciaux (`%`, `_`) sont traités comme du texte.
+
+| Page | Paramètres | Effet |
+|---|---|---|
+| `/paniers` | `q` | mots recherchés dans le titre, la description et le nom du commerce |
+| `/paniers` | `ville` | ville du commerce (égalité, sans casse ni accents) |
+| `/paniers` | `categorie`, `prixMax`, `tri`, `page` | inchangés |
+| `/commercant/dashboard` | `statut` | statut exact de la réservation (`RESERVEE`, `RETIREE`, `ANNULEE`, `EXPIREE`) |
+| `/commercant/dashboard` | `du`, `au` | date de la réservation, bornes **incluses**, format `aaaa-mm-jj` |
+| `/commercant/dashboard` | `q` | mots recherchés dans le code de retrait, le client (prénom, nom, email) et le titre du panier |
+| `/admin/dashboard` | `q` | mots recherchés dans le prénom, le nom et l'email |
+| `/admin/dashboard` | `role` | rôle exact (`CLIENT`, `COMMERCANT`, `ADMIN`) |
+
+Un paramètre invalide est **ignoré** et un message s'affiche (attribut `flashErreur`) : `Statut invalide`, `Date invalide (format aaaa-mm-jj)`, `La date de début doit être avant la date de fin`, `Rôle invalide`, `Le prix maximum doit être un nombre positif`.
+
+**Attributs fournis aux pages**
+
+| Page | Attributs ajoutés |
+|---|---|
+| `panier/list.jsp` | `q`, `ville`, `villes` (liste des villes), et `filtres` contient maintenant aussi `ville` et `q` (à passer dans `<c:out>` dans les liens de pagination) |
+| `commercant/dashboard.jsp` | `reservations` (liste **déjà filtrée**), `nbReservationsTotal`, `filtre` (`getQ()`, `getStatut()`, `getDu()`, `getAu()` : textes pour réafficher le formulaire ; `isActif()`) |
+| `admin/dashboard.jsp` | `utilisateurs` (liste **déjà filtrée**), `nbUtilisateursTotal`, `filtre` (`getQ()`, `getRole()`, `isActif()`) |
+
+Les formulaires de filtre sont dans deux fragments à inclure : `commercant/_filtre-reservations.jsp` et `admin/_filtre-utilisateurs.jsp` (noms de champs à ne pas changer). Les champs du catalogue (`q`, `ville`) se placent dans le formulaire de filtres existant de `panier/list.jsp`.
+
+**Ajouts aux interfaces Java**
+
+```java
+// PanierService
+List<Panier> rechercher(String categorie, BigDecimal prixMax, String tri, String motCle, String ville);
+List<String> listerVilles();   // tri alphabétique, sans doublon
+// (l'ancienne méthode à 3 paramètres reste disponible)
+```
+
+`FiltreReservations(StatutReservation statut, LocalDate du, LocalDate au, String q)` et `FiltreUtilisateurs(Role role, String q)` : tous les critères sont facultatifs ; `appliquer(liste)` garde l'ordre de la liste ; `estActif()` indique si au moins un critère est renseigné.
+
+### 14.3 Exports
+
+| URL | Rôle | Contenu |
+|---|---|---|
+| `/commercant/export/reservations` | COMMERCANT | CSV des réservations du commerce du commerçant connecté ; mêmes paramètres que le tableau de bord (`statut`, `du`, `au`, `q`) |
+| `/admin/export/utilisateurs` | ADMIN | CSV des utilisateurs ; mêmes paramètres que le tableau de bord admin (`q`, `role`) |
+| `/client/recu?reservationId=ID` | CLIENT | Reçu PDF d'une réservation du client connecté |
+
+**Format des CSV** (conçu pour Excel français) : UTF-8 **avec BOM**, séparateur `;`, fin de ligne CRLF, nombres avec **virgule** décimale (`20,00`), dates `jj/mm/aaaa hh:mm`, guillemets autour des cellules contenant `;`, `"` ou un retour à la ligne. Une cellule de texte qui commence par `=`, `+`, `-` ou `@` est précédée d'une **apostrophe** (protection contre l'injection de formules). Nom de fichier sans accent : `reservations-<commerce>-<aaaa-mm-jj>.csv` et `utilisateurs-<aaaa-mm-jj>.csv`.
+
+| Fichier | Colonnes |
+|---|---|
+| Réservations | Date de réservation ; Code de retrait ; Statut ; Panier ; Quantité ; Prix unitaire (DH) ; Total (DH) ; Client ; Email du client |
+| Utilisateurs | Nom ; Prénom ; Email ; Rôle ; Date d'inscription (**jamais le mot de passe**) |
+
+**Règles communes aux exports** : le rôle est vérifié dans le servlet en plus du filtre (non connecté : redirection vers `/login` ; mauvais rôle : 403) ; un commerçant n'exporte que **son** commerce ; un filtre invalide ne produit pas de fichier : retour au tableau de bord avec le message d'erreur ; les réponses portent `Cache-Control: no-store`.
+
+**Reçu PDF** : un reçu existe pour une réservation `RESERVEE` ou `RETIREE` du client connecté. Contenu : code de retrait en grand, commerce, panier (prix unitaire, total, économie), période de retrait, statut, client, dates. Réservation inconnue ou appartenant à un autre client : **404** (même réponse, pour ne rien révéler). Réservation annulée ou expirée : retour vers `/client/reservations` avec le message `Aucun reçu n'est disponible pour une réservation annulée ou expirée`. Le fichier s'appelle `recu-<CODE>.pdf`. Le lien est ajouté dans `reservation/mes.jsp` :
+
+```jsp
+<c:if test="${r.statut == 'RESERVEE' || r.statut == 'RETIREE'}">
+    <a href="${pageContext.request.contextPath}/client/recu?reservationId=${r.id}" class="bouton-recu">Télécharger le reçu (PDF)</a>
+</c:if>
+```
+
+### 14.4 Statistiques détaillées
+
+| URL | Rôle | Attributs | Page |
+|---|---|---|---|
+| `/commercant/statistiques` | COMMERCANT | `commerce`, `stats`, `statsDetail`, `hypotheseKg`, `hypotheseCo2` | `commercant/statistiques.jsp` |
+| `/admin/statistiques` | ADMIN | `stats`, `statsDetail`, `hypotheseKg`, `hypotheseCo2` | `admin/statistiques.jsp` |
+| `/client/impact` | CLIENT | `impact`, `hypotheseKg`, `hypotheseCo2` | `reservation/impact.jsp` |
+
+```java
+// StatsService (ajouts)
+StatsDetail statsDetailCommercant(Long commercantId);  // BusinessException si pas de commerce
+StatsDetail statsDetailAdmin();
+ImpactStats impactClient(Long clientId);               // zéros si aucun retrait
+```
+
+| Classe | Getters |
+|---|---|
+| `StatsDetail` | `getJours()` (14 libellés `jj/mm`, du plus ancien au plus récent), `getReservationsParJour()` (14 nombres, **même ordre**), `getRepartitionStatuts()` (clés `RESERVEE`, `RETIREE`, `ANNULEE`, `EXPIREE`, **toujours toutes présentes**), `getTopPaniers()` (5 lignes au maximum), `getImpact()` |
+| `ImpactStats` | `getRepasSauves()`, `getKgSauves()`, `getCo2EviteKg()`, `getEconomies()` (`BigDecimal`) |
+| `LigneTopPanier` | `getTitre()`, `getCommerce()`, `getQuantiteRetiree()`, `getChiffreAffaires()` (`BigDecimal`) |
+
+**Définitions** : les réservations par jour comptent toutes les réservations créées ce jour-là (tous statuts) sur les 14 derniers jours, aujourd'hui compris ; le classement ne retient que les réservations `RETIREE`, par quantité décroissante puis chiffre d'affaires décroissant ; `economies` = somme de (prix initial − prix réduit) × quantité des réservations `RETIREE`.
+
+**Hypothèses de l'impact** (dans `ImpactCalculator`, un seul endroit) : **2 kg de nourriture par panier** et **2,5 kg d'équivalent CO₂ par kg**. Ce sont des **hypothèses pédagogiques du projet, pas des mesures** : chaque page les affiche sous les chiffres et la soutenance doit les présenter comme telles.
+
+`StatsServiceImpl` accepte une `java.time.Clock` (constructeur à 6 paramètres) pour que les tests soient indépendants de la date du jour.
+
+### 14.5 Nouveaux messages d'erreur
+
+| Contexte | Message |
+|---|---|
+| Reçu PDF d'une réservation annulée ou expirée | `Aucun reçu n'est disponible pour une réservation annulée ou expirée` |
+| Filtres invalides | voir §14.2 |
+
+### 14.6 Menu (`layout/nav.jsp`)
+
+Nouveaux liens à ajouter : commerçant → **Statistiques** (`/commercant/statistiques`) et **Mes avis** (`/commercant/avis`) ; admin → **Statistiques** (`/admin/statistiques`) ; client → **Mon impact** (`/client/impact`).
+
+### 14.7 Avis et notes (B5.1, interface prévue)
+
+| Élément | Contrat prévu |
+|---|---|
+| Entité | `Evaluation` existante : une évaluation par réservation, `note` de 1 à 5, `commentaire` (500 caractères au maximum, facultatif) |
+| `EvaluationDao` | `findByReservation(Long)`, `findByCommerce(Long)` (plus récentes d'abord), `findByUtilisateur(Long)`, `Double averageNoteByCommerce(Long)` (`null` sans avis), `long countByCommerce(Long)` |
+| `EvaluationService` | `Evaluation evaluer(Long clientId, Long reservationId, int note, String commentaire)`, `List<Evaluation> listerParCommerce(Long)`, `List<Evaluation> listerParClient(Long)`, `NoteCommerce noteCommerce(Long)` |
+| `NoteCommerce` (classe à getters) | `getMoyenne()` (`Double`, `null` sans avis), `getNombreAvis()` |
+| Route | `POST /client/evaluer` (`reservationId`, `note`, `commentaire`) → redirection vers `/client/reservations` |
+| Route | `GET /commercant/avis` → `commerce`, `noteCommerce`, `avis` (page `commercant/avis.jsp`) |
+| Attribut ajouté | `/client/reservations` : `evaluations` (`Map<Long, Evaluation>`, numéro de réservation → avis) ; `/panier` : `noteCommerce` |
+
+Messages : `Réservation introuvable` ; `Cette réservation ne vous appartient pas` ; `Seule une réservation retirée peut être évaluée` ; `Vous avez déjà évalué cette réservation` ; `La note doit être comprise entre 1 et 5` ; `Le commentaire ne peut pas dépasser 500 caractères`.
+
+### 14.8 Historique
+
+| Version | Changement |
+|---|---|
+| 1.3 | Étape 5 : recherche et filtres, exports CSV et PDF, statistiques détaillées et impact (§14.1 à §14.6) ; avis prévus (§14.7) |
