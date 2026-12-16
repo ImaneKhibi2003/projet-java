@@ -1,6 +1,6 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
-<c:set var="titrePage" value="${modeEdition ? 'Modifier l\'utilisateur' : 'Nouvel utilisateur'}"/>
+<c:set var="titrePage" value="${modeEdition ? 'Modifier un utilisateur' : 'Nouvel utilisateur'}"/>
 <jsp:include page="/WEB-INF/views/layout/header.jsp">
     <jsp:param name="pageTitre" value="${titrePage}"/>
     <jsp:param name="pageClasse" value="moyen"/>
