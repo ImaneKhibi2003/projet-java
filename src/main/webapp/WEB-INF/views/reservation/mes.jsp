@@ -53,7 +53,10 @@
                     <c:otherwise><span class="code-inactif"><c:out value="${r.codeRetrait}"/></span></c:otherwise>
                 </c:choose>
             </td>
-            <td>
+            <td class="nowrap">
+                <c:if test="${r.statut == 'RESERVEE' or r.statut == 'RETIREE'}">
+                    <a class="btn btn-secondaire btn-petit" href="${pageContext.request.contextPath}/client/recu?reservationId=${r.id}">Reçu (PDF)</a>
+                </c:if>
                 <c:if test="${r.statut == 'RESERVEE'}">
                     <form method="post" action="${pageContext.request.contextPath}/client/annuler" class="en-ligne"
                           onsubmit="return confirm('Annuler cette réservation ?');">
@@ -63,6 +66,38 @@
                 </c:if>
             </td>
         </tr>
+        <c:if test="${r.statut == 'RETIREE'}">
+            <c:set var="avis" value="${evaluations[r.id]}"/>
+            <tr class="ligne-avis">
+                <td colspan="8">
+                    <c:choose>
+                        <c:when test="${not empty avis}">
+                            <span class="doux">Votre avis sur <c:out value="${r.panier.commerce.nom}"/> :</span>
+                            <jsp:include page="/WEB-INF/views/layout/_etoiles.jsp">
+                                <jsp:param name="pleines" value="${avis.note}"/>
+                            </jsp:include>
+                            <c:if test="${not empty avis.commentaire}"> <em>&laquo; <c:out value="${avis.commentaire}"/> &raquo;</em></c:if>
+                        </c:when>
+                        <c:otherwise>
+                            <form method="post" action="${pageContext.request.contextPath}/client/evaluer" class="form-avis">
+                                <input type="hidden" name="reservationId" value="${r.id}">
+                                <label for="note-${r.id}">Notez <c:out value="${r.panier.commerce.nom}"/></label>
+                                <select id="note-${r.id}" name="note" style="width:auto;" required>
+                                    <option value="5">5 &#9733;&#9733;&#9733;&#9733;&#9733;</option>
+                                    <option value="4">4 &#9733;&#9733;&#9733;&#9733;</option>
+                                    <option value="3">3 &#9733;&#9733;&#9733;</option>
+                                    <option value="2">2 &#9733;&#9733;</option>
+                                    <option value="1">1 &#9733;</option>
+                                </select>
+                                <label for="com-${r.id}" class="visuel-cache">Commentaire</label>
+                                <input type="text" id="com-${r.id}" name="commentaire" maxlength="500" placeholder="Commentaire (facultatif)">
+                                <button type="submit" class="btn btn-petit">Noter</button>
+                            </form>
+                        </c:otherwise>
+                    </c:choose>
+                </td>
+            </tr>
+        </c:if>
     </c:forEach>
     </tbody>
 </table>

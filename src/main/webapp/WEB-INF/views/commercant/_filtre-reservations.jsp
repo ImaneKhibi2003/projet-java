@@ -5,13 +5,13 @@
      <jsp:include page="/WEB-INF/views/commercant/_filtre-reservations.jsp"/>
      Attributs : filtre (valeurs saisies), nbReservationsTotal, reservations (liste déjà filtrée).
      Mise en forme : personne B (B5.3). Ne pas changer les noms des champs (q, statut, du, au). --%>
-<form method="get" action="${pageContext.request.contextPath}/commercant/dashboard" class="filtres" id="filtres-reservations">
-    <div>
+<form method="get" action="${pageContext.request.contextPath}/commercant/dashboard" class="carte filtres" id="filtres-reservations">
+    <div class="champ">
         <label for="filtre-q">Recherche</label>
         <input type="search" id="filtre-q" name="q" value="<c:out value='${filtre.q}'/>"
                placeholder="Code, client ou panier">
     </div>
-    <div>
+    <div class="champ">
         <label for="filtre-statut">Statut</label>
         <select id="filtre-statut" name="statut">
             <option value="">Tous</option>
@@ -21,17 +21,17 @@
             <option value="EXPIREE" <c:if test="${filtre.statut == 'EXPIREE'}">selected</c:if>>Expirée</option>
         </select>
     </div>
-    <div>
+    <div class="champ">
         <label for="filtre-du">Du</label>
         <input type="date" id="filtre-du" name="du" value="<c:out value='${filtre.du}'/>">
     </div>
-    <div>
+    <div class="champ">
         <label for="filtre-au">Au</label>
         <input type="date" id="filtre-au" name="au" value="<c:out value='${filtre.au}'/>">
     </div>
-    <div>
-        <button type="submit">Filtrer</button>
-        <a href="${pageContext.request.contextPath}/commercant/dashboard">Réinitialiser</a>
+    <div class="actions" style="margin:0;">
+        <button type="submit" class="btn">Filtrer</button>
+        <a class="btn btn-lien" href="${pageContext.request.contextPath}/commercant/dashboard">Réinitialiser</a>
     </div>
 </form>
 
@@ -42,9 +42,9 @@
     <c:param name="du" value="${filtre.du}"/>
     <c:param name="au" value="${filtre.au}"/>
 </c:url>
-<p><a href="${urlExportReservations}" class="bouton-export" download>Exporter en CSV</a></p>
+<p class="actions"><a href="${urlExportReservations}" class="btn btn-secondaire btn-petit bouton-export" download>&#11015; Exporter en CSV</a></p>
 
 <c:if test="${filtre.actif}">
-    <p class="resultat-filtre"><c:out value="${reservations.size()}"/> réservation(s) sur
+    <p class="resultat-filtre doux"><c:out value="${reservations.size()}"/> réservation(s) sur
         <c:out value="${nbReservationsTotal}"/></p>
 </c:if>

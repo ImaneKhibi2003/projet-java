@@ -45,18 +45,8 @@
             <td class="nowrap">
                 <a class="btn btn-secondaire btn-petit" href="${pageContext.request.contextPath}/admin/utilisateurs?action=modifier&amp;id=${u.id}">Modifier</a>
 
-                <%-- Un administrateur ne peut ni changer son propre rôle ni se supprimer : contrôles masqués pour lui-même --%>
+                <%-- Un administrateur ne peut pas se supprimer lui-même : bouton masqué sur sa propre ligne --%>
                 <c:if test="${not moi}">
-                    <form method="post" action="${pageContext.request.contextPath}/admin/utilisateurs" class="en-ligne">
-                        <input type="hidden" name="action" value="role">
-                        <input type="hidden" name="id" value="${u.id}">
-                        <select name="role" style="width:auto;" aria-label="Nouveau rôle">
-                            <option value="CLIENT" <c:if test="${u.role == 'CLIENT'}">selected</c:if>>Client</option>
-                            <option value="COMMERCANT" <c:if test="${u.role == 'COMMERCANT'}">selected</c:if>>Commerçant</option>
-                            <option value="ADMIN" <c:if test="${u.role == 'ADMIN'}">selected</c:if>>Admin</option>
-                        </select>
-                        <button type="submit" class="btn btn-secondaire btn-petit">Changer</button>
-                    </form>
                     <form method="post" action="${pageContext.request.contextPath}/admin/utilisateurs" class="en-ligne"
                           onsubmit="return confirm('Supprimer cet utilisateur ?');">
                         <input type="hidden" name="action" value="supprimer">
