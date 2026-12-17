@@ -12,6 +12,7 @@ import com.antigaspi.model.Commerce;
 import com.antigaspi.model.Panier;
 import com.antigaspi.model.StatutPanier;
 import com.antigaspi.service.PanierService;
+import com.antigaspi.service.recherche.TexteUtil;
 import jakarta.validation.ConstraintViolationException;
 
 import java.math.BigDecimal;
@@ -46,7 +47,34 @@ public class PanierServiceImpl implements PanierService {
 
     @Override
     public List<Panier> rechercher(String categorie, BigDecimal prixMax, String tri) {
+        return rechercher(categorie, prixMax, tri, null, null);
+    }
+
+    @Override
+    public List<String> listerVilles() {
+        return commerceDao.findAll().stream()
+                .map(Commerce::getVille)
+                .filter(ville -> ville != null && !ville.isBlank())
+                .distinct()
+                .sorted(Comparator.comparing(TexteUtil::simplifier))
+                .toList();
+    }
+
+    @Override
+    public List<Panier> rechercher(String categorie, BigDecimal prixMax, String tri, String motCle, String ville) {
         List<Panier> paniers = new ArrayList<>(panierDao.findDisponibles(categorie, prixMax));
+
+        // filtres de l'étape 5 : appliqués en Java (insensibles aux accents, peu de données)
+        String villeRecherchee = TexteUtil.simplifier(ville);
+        if (!villeRecherchee.isEmpty()) {
+            paniers.removeIf(p -> !TexteUtil.simplifier(p.getCommerce().getVille()).equals(villeRecherchee));
+        }
+        if (motCle != null && !motCle.isBlank()) {
+            paniers.removeIf(p -> !TexteUtil.contientTousLesMots(
+                    p.getTitre() + " " + (p.getDescription() == null ? "" : p.getDescription())
+                            + " " + p.getCommerce().getNom(), motCle));
+        }
+
         if ("prix".equals(tri)) {
             paniers.sort(Comparator.comparing(Panier::getPrixReduit)
                     .thenComparing(Panier::getDateFinRetrait));

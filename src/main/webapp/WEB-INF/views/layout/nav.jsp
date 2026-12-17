@@ -11,19 +11,23 @@
 <c:set var="uri" value="${empty requestScope['jakarta.servlet.forward.request_uri'] ? pageContext.request.requestURI : requestScope['jakarta.servlet.forward.request_uri']}"/>
 <header class="menu">
     <nav class="menu-interieur" aria-label="Navigation principale">
-        <a class="marque" href="${ctx}/">&#127807; Anti-gaspillage</a>
+        <a class="marque" href="${ctx}/">Anti-gaspillage</a>
         <a href="${ctx}/paniers" class="${uri.endsWith('/paniers') ? 'actif' : ''}">Paniers</a>
 
         <c:if test="${role == 'CLIENT'}">
             <a href="${ctx}/client/reservations" class="${uri.contains('/client/reservations') ? 'actif' : ''}">Mes réservations</a>
+            <a href="${ctx}/client/impact" class="${uri.contains('/client/impact') ? 'actif' : ''}">Mon impact</a>
         </c:if>
         <c:if test="${role == 'COMMERCANT'}">
             <a href="${ctx}/commercant/dashboard" class="${uri.contains('/commercant/dashboard') ? 'actif' : ''}">Tableau de bord</a>
-            <a href="${ctx}/commercant/paniers?action=nouveau">Publier un panier</a>
-            <a href="${ctx}/commercant/retrait" class="${uri.contains('/commercant/retrait') ? 'actif' : ''}">Valider un retrait</a>
+            <a href="${ctx}/commercant/statistiques" class="${uri.contains('/commercant/statistiques') ? 'actif' : ''}">Statistiques</a>
+            <a href="${ctx}/commercant/avis" class="${uri.contains('/commercant/avis') ? 'actif' : ''}">Mes avis</a>
+            <a href="${ctx}/commercant/paniers?action=nouveau">Publier</a>
+            <a href="${ctx}/commercant/retrait" class="${uri.contains('/commercant/retrait') ? 'actif' : ''}">Retraits</a>
         </c:if>
         <c:if test="${role == 'ADMIN'}">
             <a href="${ctx}/admin/dashboard" class="${uri.contains('/admin/dashboard') ? 'actif' : ''}">Administration</a>
+            <a href="${ctx}/admin/statistiques" class="${uri.contains('/admin/statistiques') ? 'actif' : ''}">Statistiques</a>
             <a href="${ctx}/admin/utilisateurs?action=nouveau">Nouvel utilisateur</a>
         </c:if>
 

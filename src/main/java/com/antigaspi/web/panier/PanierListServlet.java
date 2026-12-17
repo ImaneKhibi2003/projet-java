@@ -18,7 +18,10 @@ import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-/** Liste publique des paniers disponibles : filtres (catégorie, prix max), tri et pagination. */
+/**
+ * Liste publique des paniers disponibles : recherche par mot-clé (q), filtres (catégorie, ville, prix max),
+ * tri et pagination.
+ */
 @WebServlet("/paniers")
 public class PanierListServlet extends HttpServlet {
 
@@ -32,6 +35,8 @@ public class PanierListServlet extends HttpServlet {
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         try {
             String categorie = nettoyer(req.getParameter("categorie"));
+            String ville = nettoyer(req.getParameter("ville"));
+            String motCle = nettoyer(req.getParameter("q"));
             String tri = "prix".equals(req.getParameter("tri")) ? "prix" : "date";
 
             // prix maximum : une saisie invalide est ignorée avec un message
@@ -50,7 +55,7 @@ public class PanierListServlet extends HttpServlet {
                 }
             }
 
-            List<Panier> resultats = panierService.rechercher(categorie, prixMax, tri);
+            List<Panier> resultats = panierService.rechercher(categorie, prixMax, tri, motCle, ville);
 
             // pagination
             int total = resultats.size();
@@ -61,15 +66,18 @@ public class PanierListServlet extends HttpServlet {
 
             req.setAttribute("paniers", pagePaniers);
             req.setAttribute("categories", panierService.listerCategories());
+            req.setAttribute("villes", panierService.listerVilles());
             req.setAttribute("page", page);
             req.setAttribute("nbPages", nbPages);
             req.setAttribute("total", total);
             // valeurs saisies, pour réafficher le formulaire
             req.setAttribute("categorie", categorie);
+            req.setAttribute("ville", ville);
+            req.setAttribute("q", motCle);
             req.setAttribute("prixMaxSaisi", prixSaisi);
             req.setAttribute("tri", tri);
             // paramètres à conserver dans les liens de pagination
-            req.setAttribute("filtres", construireFiltres(tri, categorie, prixSaisi));
+            req.setAttribute("filtres", construireFiltres(tri, categorie, ville, motCle, prixSaisi));
 
             req.getRequestDispatcher(VUE).forward(req, resp);
         } catch (RuntimeException e) {
@@ -94,14 +102,19 @@ public class PanierListServlet extends HttpServlet {
         }
     }
 
-    private static String construireFiltres(String tri, String categorie, String prixSaisi) {
+    private static String construireFiltres(String tri, String categorie, String ville, String motCle,
+                                            String prixSaisi) {
         StringBuilder sb = new StringBuilder("tri=").append(tri);
-        if (categorie != null) {
-            sb.append("&categorie=").append(URLEncoder.encode(categorie, StandardCharsets.UTF_8));
-        }
-        if (prixSaisi != null) {
-            sb.append("&prixMax=").append(URLEncoder.encode(prixSaisi, StandardCharsets.UTF_8));
-        }
+        ajouter(sb, "categorie", categorie);
+        ajouter(sb, "ville", ville);
+        ajouter(sb, "q", motCle);
+        ajouter(sb, "prixMax", prixSaisi);
         return sb.toString();
+    }
+
+    private static void ajouter(StringBuilder sb, String nom, String valeur) {
+        if (valeur != null) {
+            sb.append('&').append(nom).append('=').append(URLEncoder.encode(valeur, StandardCharsets.UTF_8));
+        }
     }
 }

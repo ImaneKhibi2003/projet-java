@@ -23,7 +23,18 @@
     </c:if>
 
     <table class="fiche">
-        <tr><td>Commerce</td><td><strong><c:out value="${panier.commerce.nom}"/></strong></td></tr>
+        <tr><td>Commerce</td><td><strong><c:out value="${panier.commerce.nom}"/></strong>
+            <c:choose>
+                <c:when test="${noteCommerce.moyenne == null}"><span class="doux petit">&middot; Pas encore d'avis</span></c:when>
+                <c:otherwise>
+                    <jsp:include page="/WEB-INF/views/layout/_etoiles.jsp">
+                        <jsp:param name="pleines" value="${noteCommerce.etoilesPleines}"/>
+                    </jsp:include>
+                    <span class="petit"><fmt:formatNumber value="${noteCommerce.moyenne}" minFractionDigits="1" maxFractionDigits="1"/> / 5
+                        <span class="doux">(<c:out value="${noteCommerce.nombreAvis}"/> avis)</span></span>
+                </c:otherwise>
+            </c:choose>
+        </td></tr>
         <tr><td>Adresse</td><td><c:out value="${panier.commerce.adresse}"/>, <c:out value="${panier.commerce.ville}"/></td></tr>
         <c:if test="${not empty panier.commerce.telephone}">
             <tr><td>Téléphone</td><td><c:out value="${panier.commerce.telephone}"/></td></tr>

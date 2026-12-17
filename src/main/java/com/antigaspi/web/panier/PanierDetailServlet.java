@@ -5,7 +5,9 @@ import com.antigaspi.model.Panier;
 import com.antigaspi.model.Role;
 import com.antigaspi.model.StatutPanier;
 import com.antigaspi.model.Utilisateur;
+import com.antigaspi.service.EvaluationService;
 import com.antigaspi.service.PanierService;
+import com.antigaspi.service.impl.EvaluationServiceImpl;
 import com.antigaspi.service.impl.PanierServiceImpl;
 import com.antigaspi.web.FlashUtil;
 import com.antigaspi.web.SessionUtil;
@@ -28,6 +30,7 @@ public class PanierDetailServlet extends HttpServlet {
     private static final String VUE = "/WEB-INF/views/panier/detail.jsp";
 
     private final PanierService panierService = new PanierServiceImpl();
+    private final EvaluationService evaluationService = new EvaluationServiceImpl();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -40,6 +43,7 @@ public class PanierDetailServlet extends HttpServlet {
             req.setAttribute("reservable", raison == null);
             req.setAttribute("messageReservation", raison);
             req.setAttribute("maxQuantite", panier.getQuantiteRestante());
+            req.setAttribute("noteCommerce", evaluationService.noteCommerce(panier.getCommerce().getId()));
             req.getRequestDispatcher(VUE).forward(req, resp);
         } catch (BusinessException e) {
             FlashUtil.erreur(req, e.getMessage());
