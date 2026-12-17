@@ -21,6 +21,12 @@ rectangle "Anti-gaspillage alimentaire" {
   usecase "UC11 Gérer les utilisateurs" as UC11
   usecase "UC12 Tableau de bord administrateur" as UC12
   usecase "UC13 Expirer réservations et paniers" as UC13
+  usecase "UC14 Noter un commerce" as UC14
+  usecase "UC15 Consulter les avis reçus" as UC15
+  usecase "UC16 Consulter les statistiques" as UC16
+  usecase "UC17 Consulter mon impact" as UC17
+  usecase "UC18 Rechercher et filtrer" as UC18
+  usecase "UC19 Exporter des données (CSV, PDF)" as UC19
 }
 V --> UC1
 V --> UC2
@@ -40,6 +46,18 @@ A --> UC2
 A --> UC11
 A --> UC12
 T --> UC13
+C --> UC14
+C --> UC17
+C --> UC19
+M --> UC15
+M --> UC16
+M --> UC19
+A --> UC16
+A --> UC19
+UC18 ..> UC3 : <<extend>>
+UC18 ..> UC10 : <<extend>>
+UC18 ..> UC12 : <<extend>>
+UC14 ..> UC7 : <<extend>>
 UC5 ..> UC2 : <<include>>
 UC6 ..> UC7 : <<extend>>
 @enduml

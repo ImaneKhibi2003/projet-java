@@ -624,7 +624,7 @@ ImpactStats impactClient(Long clientId);               // zéros si aucun retrai
 
 Nouveaux liens à ajouter : commerçant → **Statistiques** (`/commercant/statistiques`) et **Mes avis** (`/commercant/avis`) ; admin → **Statistiques** (`/admin/statistiques`) ; client → **Mon impact** (`/client/impact`).
 
-### 14.7 Avis et notes (B5.1, interface prévue)
+### 14.7 Avis et notes (B5.1, implémenté)
 
 | Élément | Contrat prévu |
 |---|---|
@@ -643,3 +643,4 @@ Messages : `Réservation introuvable` ; `Cette réservation ne vous appartient p
 | Version | Changement |
 |---|---|
 | 1.3 | Étape 5 : recherche et filtres, exports CSV et PDF, statistiques détaillées et impact (§14.1 à §14.6) ; avis prévus (§14.7) |
+| 1.4 | Avis et notes implémentés (§14.7) : `EvaluationDao`, `EvaluationService`, `NoteCommerce`, servlets `/client/evaluer` et `/commercant/avis`, étoiles et graphiques dans les JSP ; Chart.js servi en local (`/js/chart.umd.min.js`) |

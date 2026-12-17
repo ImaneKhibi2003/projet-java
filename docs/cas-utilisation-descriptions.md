@@ -11,6 +11,7 @@ Les messages d'erreur cités sont ceux du [contrat d'interface](contrat-interfac
 | **Client** (`CLIENT`) | Réserve des paniers, les annule, suit ses réservations |
 | **Commerçant** (`COMMERCANT`) | Possède un commerce, publie ses paniers, valide les retraits, suit ses statistiques |
 | **Administrateur** (`ADMIN`) | Gère les comptes, suit les statistiques globales |
+| **Utilisateur connecté** | Acteur générique dont héritent Client, Commerçant et Administrateur : il s'authentifie (UC2) |
 | **Planificateur** | Acteur système (`ExpirationJob`) : fait expirer réservations et paniers périmés toutes les 15 minutes |
 
 ---
@@ -142,7 +143,7 @@ Les messages d'erreur cités sont ceux du [contrat d'interface](contrat-interfac
 - **Scénario nominal :**
   1. *Créer* : nom, prénom, email, mot de passe, rôle. Pour un commerçant, le formulaire demande aussi son **commerce** (nom, adresse, ville, catégorie, téléphone facultatif) ; compte et commerce sont créés ensemble.
   2. *Modifier* : nom, prénom, email.
-  3. *Changer le rôle* ou *supprimer* depuis la liste.
+  3. *Supprimer* depuis la liste (le rôle est choisi à la création).
 - **Scénarios alternatifs :**
   - « Cet email est déjà utilisé » · « Le mot de passe doit contenir au moins 8 caractères » · « Un compte commerçant doit être créé avec son commerce ».
   - « Impossible de retirer le rôle du dernier administrateur » · « Impossible de supprimer le dernier administrateur ».
@@ -167,3 +168,54 @@ Les messages d'erreur cités sont ceux du [contrat d'interface](contrat-interfac
   - Erreur technique → elle est journalisée (niveau SEVERE) et **le planificateur continue** au passage suivant.
   - Une réservation déjà traitée n'est plus `RESERVEE` : elle n'est jamais retraitée (pas de double restitution de stock).
 - **Postconditions :** réservations hors délai `EXPIREE`, stock restitué, paniers périmés `EXPIRE`.
+
+---
+
+## UC14 — Noter un commerce
+**Acteur :** Client · **URL :** `POST /client/evaluer` · **Étend :** UC7
+- **Préconditions :** client connecté ; la réservation lui appartient, est `RETIREE` et n'a pas encore d'avis.
+- **Scénario nominal :**
+  1. Dans « Mes réservations », sous une réservation retirée, le client choisit une note de 1 à 5 et saisit éventuellement un commentaire (500 caractères au plus).
+  2. Le système vérifie la réservation, le propriétaire, le statut et l'absence d'avis, puis enregistre l'évaluation (date automatique).
+  3. Retour sur « Mes réservations » avec « Merci pour votre avis ! » ; les étoiles remplacent le formulaire.
+- **Scénarios alternatifs :** « Réservation introuvable » · « Cette réservation ne vous appartient pas » · « Seule une réservation retirée peut être évaluée » · « Vous avez déjà évalué cette réservation » (aussi en cas de double clic : la base n'accepte qu'un seul avis par réservation) · « La note doit être comprise entre 1 et 5 » · « Le commentaire ne peut pas dépasser 500 caractères ».
+- **Postcondition :** une évaluation liée à la réservation ; la note moyenne du commerce est recalculée à la lecture.
+
+## UC15 — Consulter les avis reçus
+**Acteur :** Commerçant · **URL :** `/commercant/avis`
+- **Préconditions :** commerçant connecté, propriétaire d'un commerce.
+- **Scénario nominal :** le système affiche la note moyenne (étoiles et nombre d'avis) puis chaque avis : note, prénom du client, date, panier concerné et commentaire. La note moyenne apparaît aussi sur la page de détail de chaque panier (UC4).
+- **Alternatifs :** aucun avis → « Pas encore d'avis » ; compte sans commerce → « Aucun commerce n'est associé à votre compte ».
+- **Postcondition :** aucune donnée modifiée.
+
+## UC16 — Consulter les statistiques
+**Acteurs :** Commerçant (`/commercant/statistiques`), Administrateur (`/admin/statistiques`)
+- **Préconditions :** utilisateur connecté avec le bon rôle (le commerçant doit avoir un commerce).
+- **Scénario nominal :** le système affiche les chiffres clés, l'impact estimé (repas, kg, CO₂, économies), puis trois graphiques Chart.js : réservations des 14 derniers jours, répartition par statut, paniers les plus retirés. Les mêmes chiffres figurent dans des tableaux sous les graphiques.
+- **Alternatifs :** aucune donnée → messages « Aucune réservation pour le moment » et « Aucun retrait pour le moment » à la place des graphiques ; Chart.js indisponible → message et tableaux seuls.
+- **Postcondition :** aucune donnée modifiée. Le commerçant ne voit que **son** commerce.
+
+## UC17 — Consulter mon impact
+**Acteur :** Client · **URL :** `/client/impact`
+- **Préconditions :** client connecté.
+- **Scénario nominal :** le système affiche les repas sauvés, la nourriture sauvée (kg), le CO₂ évité (kg) et les économies réalisées, calculés à partir des réservations `RETIREE`.
+- **Alternatif :** aucun retrait → message invitant à réserver un panier.
+- **Remarque :** kg et CO₂ sont des **estimations** (2 kg de nourriture par panier, 2,5 kg de CO₂ par kg), affichées sous les chiffres, jamais présentées comme des mesures.
+- **Postcondition :** aucune donnée modifiée.
+
+## UC18 — Rechercher et filtrer
+**Acteurs :** Visiteur et Client (catalogue), Commerçant (réservations), Administrateur (utilisateurs) · **Étend :** UC3, UC10, UC12
+- **Scénario nominal :**
+  1. Catalogue (`/paniers`) : mots-clés (titre, description, commerce), ville, catégorie, prix maximum, tri.
+  2. Tableau de bord commerçant : statut, période (du, au) et recherche libre (code, client, panier).
+  3. Tableau de bord admin : recherche (nom, prénom, email) et rôle.
+  4. La recherche ignore la casse et les accents ; plusieurs mots doivent tous apparaître.
+- **Alternatifs :** paramètre invalide ignoré avec un message (« Statut invalide », « Date invalide (format aaaa-mm-jj) », « La date de début doit être avant la date de fin », « Rôle invalide », « Le prix maximum doit être un nombre positif »).
+- **Postcondition :** aucune donnée modifiée.
+
+## UC19 — Exporter des données (CSV, PDF)
+**Acteurs :** Commerçant (CSV des réservations), Administrateur (CSV des utilisateurs), Client (reçu PDF)
+- **Préconditions :** rôle correspondant ; pour le reçu, la réservation appartient au client et est `RESERVEE` ou `RETIREE`.
+- **Scénario nominal :** l'utilisateur clique sur le bouton d'export ; le fichier correspond aux filtres actifs du tableau de bord. Les CSV s'ouvrent correctement dans Excel (UTF-8 avec BOM, séparateur `;`) et ne contiennent jamais de mot de passe.
+- **Alternatifs :** filtre invalide → pas de fichier, retour au tableau de bord avec le message ; reçu d'une réservation annulée ou expirée → « Aucun reçu n'est disponible pour une réservation annulée ou expirée » ; réservation d'un autre client → 404.
+- **Postcondition :** aucune donnée modifiée.

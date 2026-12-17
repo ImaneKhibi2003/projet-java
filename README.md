@@ -11,27 +11,35 @@ Mini-projet Java avancé (sujet N°3) — Jakarta EE : Servlets, JSP, JPA/Hibern
 ## Fonctionnalités
 
 ### Visiteur
-- Consulter les paniers disponibles : filtres (catégorie, prix maximum), tri (prix, fin de retrait) et pagination
-- Voir le détail d'un panier
+- Consulter les paniers disponibles : **recherche par mots-clés** (sans casse ni accents), filtres (ville, catégorie, prix maximum), tri (prix, fin de retrait) et pagination
+- Voir le détail d'un panier, avec la **note moyenne** du commerce
 - Créer un compte client
 
 ### Client
 - Réserver un ou plusieurs paniers (un seul panier en cours par client et par offre)
 - Consulter ses réservations avec le **code de retrait** et le statut (Réservée, Retirée, Annulée, Expirée)
 - Annuler une réservation en cours (le stock est rendu)
+- **Télécharger un reçu PDF** pour une réservation en cours ou retirée
+- **Noter un commerce** (1 à 5 étoiles et commentaire) après le retrait, une seule fois par réservation
+- **Mon impact** : repas sauvés, kg de nourriture, CO₂ évité et économies réalisées (estimations)
 
 ### Commerçant
 - Tableau de bord : paniers publiés, réservations reçues, chiffre d'affaires, invendus sauvés
 - Publier, modifier et supprimer ses paniers (validation champ par champ)
 - **Valider un retrait** en saisissant le code du client, et consulter les retraits du jour
+- Filtrer ses réservations (statut, période, recherche libre) et les **exporter en CSV** (compatible Excel)
+- **Statistiques avec graphiques** : réservations des 14 derniers jours, répartition par statut, paniers les plus retirés, impact
+- **Mes avis** : note moyenne et commentaires laissés par les clients
 
 ### Administrateur
 - Tableau de bord : statistiques globales de la plateforme
-- Gérer les utilisateurs : créer (y compris un commerçant avec son commerce), modifier, changer le rôle, supprimer
+- Gérer les utilisateurs : créer (y compris un commerçant avec son commerce), modifier, supprimer
+- Rechercher et filtrer les utilisateurs (nom, email, rôle) et les **exporter en CSV**
+- **Statistiques de la plateforme** avec graphiques
 
 ### Transverses
 - Authentification avec trois rôles, mots de passe hachés (BCrypt), contrôle d'accès par rôle
-- Expiration automatique des réservations dont la fenêtre de retrait est dépassée (tâche planifiée)
+- Expiration automatique des réservations dont la fenêtre de retrait est dépassée et des paniers périmés (tâche planifiée toutes les 15 minutes)
 - Pages d'erreur centralisées (400, 403, 404, 405, 500) avec journalisation
 
 ---
@@ -92,6 +100,16 @@ cd projet-java
 
 Le fichier `target/antigaspi.war` est généré.
 
+### Graphiques (Chart.js)
+
+Les graphiques des statistiques utilisent **Chart.js**, servi en local (la démo fonctionne sans internet). Le fichier doit se trouver dans `src/main/webapp/js/chart.umd.min.js` ; il est versionné avec le dépôt. S'il manque, téléchargez-le une fois :
+
+```bash
+curl -L -o src/main/webapp/js/chart.umd.min.js https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js
+```
+
+Sans ce fichier, les statistiques restent consultables : un message remplace les graphiques et les tableaux affichent les mêmes chiffres.
+
 ---
 
 ## Lancement
@@ -147,8 +165,12 @@ Mot de passe de tous les comptes : **`password123`**
 1. Se connecter en **client** (`karim@antigaspi.ma`), ouvrir un panier, le **réserver** : un code de retrait s'affiche.
 2. Se déconnecter, se connecter en **commerçant** du panier (par exemple `primeur@antigaspi.ma` pour la « Cagette de saison »).
 3. Menu **Valider un retrait** : saisir le code. La réservation passe à *Retirée*.
-4. Le tableau de bord du commerçant affiche le chiffre d'affaires et les invendus sauvés mis à jour.
-5. Se connecter en **administrateur** pour voir les statistiques globales et gérer les utilisateurs.
+4. Le tableau de bord du commerçant affiche le chiffre d'affaires et les invendus sauvés mis à jour ; le menu **Statistiques** montre les graphiques.
+5. Retourner en **client** (`karim@antigaspi.ma`) : dans *Mes réservations*, **noter** le commerce, télécharger le **reçu PDF**, puis ouvrir **Mon impact**.
+6. Revenir en **commerçant** : le menu **Mes avis** affiche la note moyenne et le commentaire.
+7. Se connecter en **administrateur** pour voir les statistiques globales, exporter les utilisateurs en CSV et gérer les comptes.
+
+Pour tester une page **sans données**, utiliser `primeur@antigaspi.ma` (aucun avis ni retrait).
 
 ---
 
