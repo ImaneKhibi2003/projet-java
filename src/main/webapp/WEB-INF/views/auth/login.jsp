@@ -20,10 +20,6 @@
     </form>
     <p style="text-align:center;">Pas encore de compte ?
         <a href="${pageContext.request.contextPath}/register">S'inscrire</a></p>
-    <div class="comptes-test">
-        <strong>Comptes de test</strong> (mot de passe : password123)<br>
-        admin@antigaspi.ma &middot; boulangerie@antigaspi.ma &middot; sara@antigaspi.ma
-    </div>
 </div>
 
 <jsp:include page="/WEB-INF/views/layout/footer.jsp"/>

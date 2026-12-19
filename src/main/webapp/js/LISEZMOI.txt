@@ -1,0 +1,1 @@
+Placez ici chart.umd.min.js (Chart.js 4.4.3). Voir README, section Installation.
